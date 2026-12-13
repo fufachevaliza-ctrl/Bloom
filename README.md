@@ -2,7 +2,7 @@
 
 Bloom — учебное браузерное приложение для планирования больших целей через небольшие задачи. Каждая цель становится растением в едином изометрическом саду: выполнение задач меняет стадию роста, а каждый завершённый шаг добавляет рядом маленький цветок.
 
-Версия Bloom 3.0 сохраняет ботаническую визуальную систему и функциональность Bloom 2.0, добавляя устанавливаемую PWA-оболочку, production service worker и офлайн-запуск после первой успешной загрузки.
+Версия Bloom 3.0 сохраняет ботаническую визуальную систему и функциональность Bloom 2.0, добавляя устанавливаемую PWA-оболочку, production service worker, офлайн-запуск после первой успешной загрузки и автоматизированный контур проверки ИДЗ2.
 
 ## Возможности
 
@@ -31,7 +31,10 @@ Bloom — учебное браузерное приложение для пла
 - Lucide React;
 - собственные SVG-иллюстрации растений и изометрической платформы;
 - Oxlint;
+- встроенный `node:test` для unit-тестов;
+- Playwright для изолированного browser smoke;
 - vite-plugin-pwa 2 и Workbox для manifest, service worker и precache;
+- GitHub Actions и закреплённый Netlify CLI для проверяемой публикации;
 - браузерный `localStorage` без сервера, API и внешней базы данных.
 
 ## Требования к среде
@@ -66,9 +69,48 @@ npm run lint
 npm run build
 ```
 
-План тестирования и текущее покрытие описаны в [TESTING.md](./TESTING.md). Архитектура будущего GitHub Actions и деплоя на существующий Netlify-сайт описана в [CI-CD-PLAN.md](./CI-CD-PLAN.md).
+Unit-набор содержит 13 проверок прогресса, стадий роста, пустой цели и безопасной реакции на повреждённое хранилище.
+
+Для первого локального запуска Playwright установите Chromium:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+`npm run test:e2e` самостоятельно собирает production-версию, запускает Vite Preview на `http://127.0.0.1:4173` и выполняет smoke в новом браузерном контексте. Чтобы проверить уже опубликованный адрес:
+
+```bash
+PLAYWRIGHT_BASE_URL=https://poetic-rolypoly-877903.netlify.app npm run test:e2e
+```
+
+План тестирования и покрытие описаны в [TESTING.md](./TESTING.md). Реализованная схема GitHub Actions и деплоя на существующий Netlify-сайт описана в [CI-CD-PLAN.md](./CI-CD-PLAN.md).
 
 Собранная версия создаётся в `dist`. Для просмотра сборки можно выполнить `npm run preview`, но preview обычно использует другой порт и отдельный `localStorage`.
+
+## GitHub Actions и Netlify
+
+Workflow `.github/workflows/ci-cd.yml` работает следующим образом:
+
+1. Для pull request в `main` выполняет `npm ci`, 13 unit-тестов, lint и production build. Деплой из PR не выполняется.
+2. Для push в `main` сначала повторяет тот же quality gate.
+3. Только после успешного quality job скачивает проверенный `dist` и публикует его в существующий Netlify-проект.
+4. После успешного deploy запускает Playwright smoke по HTTPS-адресу, возвращённому Netlify.
+
+Для deploy нужны два GitHub Actions Secrets без префикса `VITE_`:
+
+- `NETLIFY_AUTH_TOKEN`;
+- `NETLIFY_SITE_ID`.
+
+Добавление секретов: GitHub → репозиторий Bloom → **Settings → Secrets and variables → Actions → New repository secret**.
+
+`NETLIFY_SITE_ID` — это Project ID (в новом интерфейсе также App ID). В Netlify откройте существующий проект → **Project configuration → General → Project details → Project information** и скопируйте Project ID. Не используйте команду создания нового сайта.
+
+`NETLIFY_AUTH_TOKEN` создаётся в Netlify через аватар пользователя → **User settings → Applications → Personal access tokens → New access token**. Задайте понятное имя и срок действия, скопируйте токен один раз и сохраните только в GitHub Secret. Значения не должны попадать в YAML, README, логи или файлы проекта.
+
+Если любой секрет отсутствует, deploy job завершается ошибкой до публикации — workflow не выдаёт ложное сообщение об успехе. Результаты доступны во вкладке **Actions** репозитория: quality, deploy и post-deploy smoke отображаются отдельными jobs, а отчёт Playwright сохраняется как artifact.
+
+На 13 декабря 2026 года публичный адрес отвечает `401` и перенаправляет на Netlify Edge Access даже с обычным Safari User-Agent. Для анонимного smoke владелец сайта должен открыть **Project configuration → General → Visitor access → Project visibility**, выбрать **Public** и убедиться, что публичность применяется к production deploy. В старом интерфейсе следует проверить **Password Protection** и не применять Team login protection ко всем deploy. Если командой установлен обязательный режим Private for all projects, изменить его может только Team Owner. Тест не обходит эту защиту.
 
 ## PWA и офлайн-проверка
 
@@ -142,7 +184,7 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 - [DESIGN.md](./DESIGN.md) — визуальные правила, компоненты и адаптивность;
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — модель данных, операции, хранение, миграция и mock-сессия.
 - [TESTING.md](./TESTING.md) — приоритеты, уровни и текущее покрытие тестами.
-- [CI-CD-PLAN.md](./CI-CD-PLAN.md) — согласуемая схема CI, Netlify deploy и post-deploy smoke.
+- [CI-CD-PLAN.md](./CI-CD-PLAN.md) — реализованная схема CI, Netlify deploy и post-deploy smoke.
 
 ## Структура проекта
 
@@ -163,5 +205,5 @@ src/
 
 ## Ограничения учебной версии
 
-В проекте нет сервера, настоящей авторизации, внешней базы данных, синхронизации, API, календаря, уведомлений и свободного перемещения растений. Сад использует шесть уникальных посадочных позиций; при большем количестве целей позиции повторяются и растения могут визуально накладываться. Автоматизированного браузерного набора end-to-end тестов нет, поэтому жесты, мобильные панели и Safari-компоновка требуют ручной проверки.
+В проекте нет сервера, настоящей авторизации, внешней базы данных, синхронизации, API, календаря, уведомлений и свободного перемещения растений. Сад использует шесть уникальных посадочных позиций; при большем количестве целей позиции повторяются и растения могут визуально накладываться. Playwright покрывает основной desktop smoke, но жесты drag-and-drop, мобильные bottom sheets, установку PWA и Safari-компоновку по-прежнему необходимо проверять вручную.
 

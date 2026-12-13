@@ -1,0 +1,161 @@
+name: Bloom CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Tests, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v7
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Build PWA
+        run: npm run build
+
+      - name: Upload production build
+        uses: actions/upload-artifact@v7
+        with:
+          name: bloom-dist-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy existing Netlify site
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: bloom-netlify-production
+      cancel-in-progress: false
+    outputs:
+      deploy_url: ${{ steps.netlify.outputs.deploy_url }}
+      deploy_id: ${{ steps.netlify.outputs.deploy_id }}
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v7
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Download verified build
+        uses: actions/download-artifact@v8
+        with:
+          name: bloom-dist-${{ github.sha }}
+          path: dist/
+
+      - name: Validate required Netlify secrets
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::error::NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID must be configured in GitHub Actions secrets."
+            exit 1
+          fi
+
+      - name: Deploy production build
+        id: netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_TELEMETRY_DISABLED: "1"
+        run: |
+          deploy_json="$(mktemp)"
+          npx --yes netlify-cli@27.29.0 deploy \
+            --dir=dist \
+            --prod \
+            --no-build \
+            --message "GitHub Actions deploy $GITHUB_SHA" \
+            --json > "$deploy_json"
+
+          node --input-type=module - "$deploy_json" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import fs from 'node:fs'
+
+          const [deployFile, outputFile, summaryFile] = process.argv.slice(2)
+          const deploy = JSON.parse(fs.readFileSync(deployFile, 'utf8'))
+          const deployUrl = deploy.url ?? deploy.deploy_url ?? deploy.deploy_ssl_url
+          const expectedOrigin = 'https://poetic-rolypoly-877903.netlify.app'
+
+          if (!deployUrl) {
+            throw new Error('Netlify CLI did not return a deployment URL')
+          }
+
+          if (new URL(deployUrl).origin !== expectedOrigin) {
+            throw new Error(`Deployment target mismatch: expected ${expectedOrigin}, received ${deployUrl}`)
+          }
+
+          fs.appendFileSync(outputFile, `deploy_url=${deployUrl}\n`)
+          fs.appendFileSync(outputFile, `deploy_id=${deploy.deploy_id ?? ''}\n`)
+          fs.appendFileSync(
+            summaryFile,
+            `### Netlify production deploy\n- Commit: \`${process.env.GITHUB_SHA}\`\n- URL: ${deployUrl}\n- Deploy ID: ${deploy.deploy_id ?? 'not returned'}\n`,
+          )
+          NODE
+
+  smoke:
+    name: Post-deploy Playwright smoke
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.deploy_url }}
+      CI: "true"
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v7
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run published smoke test
+        run: npm run test:e2e -- --project=chromium
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ github.sha }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
