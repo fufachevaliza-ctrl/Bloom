@@ -61,9 +61,12 @@ npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
 ## Проверка проекта
 
 ```bash
+npm test
 npm run lint
 npm run build
 ```
+
+План тестирования и текущее покрытие описаны в [TESTING.md](./TESTING.md). Архитектура будущего GitHub Actions и деплоя на существующий Netlify-сайт описана в [CI-CD-PLAN.md](./CI-CD-PLAN.md).
 
 Собранная версия создаётся в `dist`. Для просмотра сборки можно выполнить `npm run preview`, но preview обычно использует другой порт и отдельный `localStorage`.
 
@@ -138,6 +141,8 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 - [PRD.md](./PRD.md) — продуктовые требования и сценарии;
 - [DESIGN.md](./DESIGN.md) — визуальные правила, компоненты и адаптивность;
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — модель данных, операции, хранение, миграция и mock-сессия.
+- [TESTING.md](./TESTING.md) — приоритеты, уровни и текущее покрытие тестами.
+- [CI-CD-PLAN.md](./CI-CD-PLAN.md) — согласуемая схема CI, Netlify deploy и post-deploy smoke.
 
 ## Структура проекта
 

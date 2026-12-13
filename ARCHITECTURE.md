@@ -223,3 +223,10 @@ Chrome/Edge: DevTools → Application → Local Storage → нужный origin.
 - PWA-кэш не заменяет хранилище данных. Ключи `bloom:data`, `bloom:session` и `bloom:goals:v1` остаются в `localStorage` без изменений.
 - Manifest задаёт scope и start URL `/`, standalone-режим и цвета Bloom. Установка на iPhone требует Safari и безопасного HTTPS-origin.
 - Локальные `localhost` и `127.0.0.1` подходят для проверки service worker на Mac, но настоящий iPhone должен получить доступ к HTTPS-origin приложения.
+
+## 13. Автоматические тесты ИДЗ2
+
+- Первый слой использует встроенный `node:test` и `node:assert/strict`, поэтому не добавляет тестовый runtime в production-зависимости.
+- Unit-тесты импортируют существующие чистые функции из `src/bloom.js` и публичные функции чтения из `src/storage.js`; поведение приложения и схема данных не меняются.
+- Тесты запускаются однократно командой `npm test` и не читают реальный browser `localStorage`: для storage-сценариев используется изолированный in-memory объект.
+- Браузерные smoke-тесты Playwright будут добавлены отдельным этапом после настройки CI и автоматического деплоя.
