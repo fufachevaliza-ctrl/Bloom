@@ -16,7 +16,7 @@
 | 8 | Повреждённые или несовместимые данные | Приложение не падает, блокирует перезапись и сохраняет исходную запись | P0 | Unit | Покрыты повреждённый JSON и неизвестная версия |
 | 9 | Два mock-профиля | Каждый normalizedName получает независимый массив целей; данные не смешиваются | P0 | Integration + e2e | Smoke проверяет пустой второй профиль и возврат первого |
 | 10 | Повторный запуск | Валидная сессия и данные восстанавливаются; недействительная сессия возвращает экран входа без удаления профилей | P1 | Integration + e2e | Восстановление валидной сессии после reload покрыто smoke |
-| 11 | Опубликованная версия | HTTPS-страница загружается, manifest и service worker доступны, основной сценарий проходит после деплоя | P0 | Playwright smoke | Реализовано; production пока блокирует анонимный запуск через Netlify Edge Access (401) |
+| 11 | Опубликованная версия | HTTPS-страница загружается, manifest и service worker доступны, основной сценарий проходит после деплоя | P0 | Playwright smoke | Покрыто и успешно выполнено в GitHub Actions для коммита `9403746` |
 
 ## Реализованные входы и ожидания
 
@@ -67,6 +67,6 @@ PLAYWRIGHT_BASE_URL=https://poetic-rolypoly-877903.netlify.app npm run test:e2e
 
 Job `smoke` в `.github/workflows/ci-cd.yml` имеет зависимость от успешного `deploy` и получает URL из JSON-ответа Netlify CLI. При ошибке quality или deploy smoke не запускается. При падении сохраняются HTML report, trace, screenshot и video согласно настройкам Playwright.
 
-Текущий production URL возвращает HTTP 401 для curl и Safari User-Agent, а тело ответа перенаправляет на Netlify Edge Access. Это защита всего сайта, а не только автоматизированных запросов. Пока анонимный доступ закрыт, опубликованный smoke ожидаемо завершится ошибкой на первой HTTP-проверке. В Netlify необходимо открыть Project configuration → General → Visitor access → Project visibility и разрешить Public для production deploy; в старом интерфейсе — убрать Team login protection со всех deploy. Обход защиты в тест не добавлен.
+Production URL, `manifest.webmanifest` и `sw.js` отвечают HTTP 200 без авторизации. Запуск [Bloom CI/CD #49113009435](https://github.com/fufachevaliza-ctrl/Bloom/actions/runs/49113009435) успешно выполнил quality, deploy и опубликованный smoke. Если Project visibility снова станет Private, тест ожидаемо остановится на первой HTTP-проверке и не будет обходить Netlify-защиту.
 
 Unit-тесты storage используют только `MemoryStorage` и не читают, не очищают и не изменяют данные браузера.

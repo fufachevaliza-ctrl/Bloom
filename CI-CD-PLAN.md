@@ -58,6 +58,6 @@ Site ID берётся в Netlify Project configuration → General → Project 
 - Workflow проверяет, что Netlify CLI вернул именно origin `https://poetic-rolypoly-877903.netlify.app`; несовпадение блокирует smoke.
 - Smoke запускается по URL, возвращённому именно текущим deploy job.
 
-## 6. Текущий блокер smoke
+## 6. Публичный статус и smoke
 
-Внешний запрос к `https://poetic-rolypoly-877903.netlify.app` получает HTTP 401 и HTML-перенаправление на Netlify Edge Access как с curl, так и с Safari User-Agent. `manifest.webmanifest` и `sw.js` также возвращают 401. До успешного публичного smoke владелец должен открыть Project configuration → General → Visitor access → Project visibility и выбрать Public для production deploy; в старом интерфейсе — убрать Team login protection со всех deploy. Тест не обходит защиту и не хранит пароль.
+Production-сайт, `manifest.webmanifest` и `sw.js` отвечают HTTP 200 без авторизации. Quality, deploy и post-deploy Playwright smoke завершились успешно для коммита `9403746`: [GitHub Actions run 49113009435](https://github.com/fufachevaliza-ctrl/Bloom/actions/runs/49113009435). Тест не хранит пароль и не обходит Netlify-защиту.

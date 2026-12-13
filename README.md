@@ -110,7 +110,7 @@ Workflow `.github/workflows/ci-cd.yml` работает следующим об�
 
 Если любой секрет отсутствует, deploy job завершается ошибкой до публикации — workflow не выдаёт ложное сообщение об успехе. Результаты доступны во вкладке **Actions** репозитория: quality, deploy и post-deploy smoke отображаются отдельными jobs, а отчёт Playwright сохраняется как artifact.
 
-На 13 декабря 2026 года публичный адрес отвечает `401` и перенаправляет на Netlify Edge Access даже с обычным Safari User-Agent. Для анонимного smoke владелец сайта должен открыть **Project configuration → General → Visitor access → Project visibility**, выбрать **Public** и убедиться, что публичность применяется к production deploy. В старом интерфейсе следует проверить **Password Protection** и не применять Team login protection ко всем deploy. Если командой установлен обязательный режим Private for all projects, изменить его может только Team Owner. Тест не обходит эту защиту.
+На 13 декабря 2026 года production-сайт открыт публично: главная страница, manifest и service worker отвечают HTTP 200 без авторизации. Quality, deploy в существующий Netlify-проект и post-deploy Playwright smoke успешно выполнены для коммита `9403746`: [зелёный запуск GitHub Actions](https://github.com/fufachevaliza-ctrl/Bloom/actions/runs/49113009435).
 
 ## PWA и офлайн-проверка
 
@@ -185,6 +185,7 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — модель данных, операции, хранение, миграция и mock-сессия.
 - [TESTING.md](./TESTING.md) — приоритеты, уровни и текущее покрытие тестами.
 - [CI-CD-PLAN.md](./CI-CD-PLAN.md) — реализованная схема CI, Netlify deploy и post-deploy smoke.
+- [SECURITY-AUDIT.md](./SECURITY-AUDIT.md) — финальный аудит секретов, production-артефактов, зависимостей и ограничений прототипа.
 
 ## Структура проекта
 
