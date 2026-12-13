@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #243329;
+  background: #f6f4ed;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  /* Bloom 2.0 — Botanical iOS foundations */
+  --canvas: #f6f4ed;
+  --surface: #fcfbf7;
+  --surface-muted: #eeeae1;
+  --ink: #243329;
+  --primary: #294a35;
+  --botanical: #445346;
+  --sage: #8b9d83;
+  --blush: #c6a5a0;
+  --sand: #ddd5c6;
+  --glass: rgba(252, 251, 247, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.62);
+  --control-shadow: 0 8px 24px rgba(41, 74, 53, 0.1);
+  --floating-shadow: 0 12px 30px rgba(41, 74, 53, 0.18);
+  --motion-fast: 150ms;
+  --motion-standard: 220ms;
+  --ease-botanical: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --radius-control: 0.875rem;
+  --radius-pill: 999px;
+
+  /* Existing aliases remain available while the interface migrates in stages. */
+  --ink-soft: #5f6c62;
+  --green: var(--botanical);
+  --green-dark: var(--primary);
+  --sage-light: #dfe5d8;
+  --cream: var(--canvas);
+  --paper: var(--surface);
+  --line: #d8ddd2;
+  --error: #a34e4e;
+  --radius: 0.75rem;
+
+  /* shadcn/ui and Tailwind v4 semantic tokens */
+  --background: var(--canvas);
+  --foreground: var(--botanical);
+  --card: var(--surface);
+  --card-foreground: var(--botanical);
+  --popover: var(--surface);
+  --popover-foreground: var(--botanical);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--botanical);
+  --muted: var(--surface-muted);
+  --muted-foreground: #687568;
+  --accent: #e5eadf;
+  --accent-foreground: var(--primary);
+  --destructive: #a34e4e;
+  --border: var(--sand);
+  --input: var(--sand);
+  --ring: var(--sage);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--cream);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(217, 225, 208, 0.55), transparent 27rem),
+    var(--cream);
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button,
+label,
+input[type="radio"],
+input[type="checkbox"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(63, 98, 72, 0.22);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--ink);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"] {
+    transition-duration: 0.01ms;
+  }
+
+  [data-slot="button"]:active {
+    transform: none;
+  }
+}
